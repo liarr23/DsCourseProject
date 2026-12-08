@@ -1,0 +1,133 @@
+# ============================================================
+# 1. 根目录原有课程文档 & Office 临时文件（不上传）
+# ============================================================
+/*.doc
+/*.docx
+/*.ppt
+/*.pptx
+/*.xls
+/*.xlsx
+~$*
+
+# ============================================================
+# 2. 编译构建目录与中间产物
+# ============================================================
+build/
+out/
+bin/
+obj/
+cmake-build-*/
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+CTestTestfile.cmake
+compile_commands.json
+Testing/
+
+Debug/
+Release/
+RelWithDebInfo/
+MinSizeRel/
+x64/
+x86/
+Win32/
+ARM/
+ARM64/
+ipch/
+
+# 编译目标文件与可执行文件
+*.o
+*.obj
+*.d
+*.exe
+*.out
+*.app
+*.pdb
+*.ilk
+*.idb
+*.pch
+*.gch
+*.ipdb
+*.iobj
+*.exp
+*.res
+*.tlog
+*.log
+*.lastbuildstate
+*.suo
+*.sdf
+*.opensdf
+*.VC.db
+*.VC.opendb
+*.VC.VC.opendb
+
+# ============================================================
+# 3. 静态库 / 动态库 / 无用库文件（课程严禁提交无用库）
+# ============================================================
+*.lib
+*.a
+*.dll
+*.so
+*.so.*
+*.dylib
+*.la
+*.lo
+
+# ============================================================
+# 4. Qt / IDE / 编辑器本地配置与生成文件
+# ============================================================
+# Visual Studio
+.vs/
+*.user
+*.userosscache
+*.sln.docstates
+*.aps
+*.ncb
+*.opt
+*.plg
+
+# CLion / JetBrains
+.idea/
+
+# VS Code
+.vscode/
+
+# Qt Creator / Qt MOC/UIC/RCC 自动生成文件
+*.pro.user*
+*.qbs.user*
+moc_*.cpp
+ui_*.h
+qrc_*.cpp
+*.autosave
+.qmake.stash
+
+# Dev-C++ / Code::Blocks
+Makefile.win
+*.layout
+*.depend
+*.cbTemp
+
+# ============================================================
+# 5. 大体积打包与录屏产物（勿入 Git 仓库）
+# ============================================================
+*.mp4
+*.mkv
+*.avi
+*.mov
+*.zip
+*.rar
+*.7z
+*.tar
+*.tar.gz
+
+# ============================================================
+# 6. 操作系统与临时备份文件
+# ============================================================
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.tmp
+*.bak
+*.swp
+*.swo
+*~
