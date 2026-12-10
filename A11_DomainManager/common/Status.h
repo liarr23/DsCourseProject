@@ -1,0 +1,3 @@
+#pragma once
+
+enum Status{OK,ERR_INVALID,ERR_EXISTS,ERR_NOT_FOUND,ERR_IO};
