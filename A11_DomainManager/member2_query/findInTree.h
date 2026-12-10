@@ -1,16 +1,4 @@
-//
-// Created by MrX on 2026/12/9.
-//
-
-#ifndef DSCOURSEPROJECT_FINDINTREE_H
-#define DSCOURSEPROJECT_FINDINTREE_H
+#pragma once
+#include "DomainOperator.h"
 
 
-
-class findInTree {
-
-};
-
-
-
-#endif //DSCOURSEPROJECT_FINDINTREE_H
