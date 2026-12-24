@@ -16,6 +16,21 @@ const char* stateMsg(State s)
     return "文件读写失败";
 }
 
+static int findStation(TicketSystem& sys, const string& name)
+{
+    vector<OrderRecord> orders;
+    SegmentTree seg;
+    vector<string> stations;
+    int cap = 0;
+    sys.getAll(orders, seg, stations, cap);
+    for (int i = 0; i < (int)stations.size(); i++)
+    {
+        if (stations[i] == name)
+            return i;
+    }
+    return -1;
+}
+
 static bool readInt(int& x)
 {
     if (!(cin >> x))
@@ -58,7 +73,7 @@ void showLineStatus(TicketSystem& sys)
     {
         for (int i = 0; i + 1 < (int)stations.size() && i < (int)seats.size(); i++)
         {
-            cout << " [" << i << "]" << stations[i] << " -> [" << i + 1 << "]" << stations[i + 1]
+            cout << " " << stations[i] << " -> " << stations[i + 1]
                  << "  余票：" << seats[i] << "/" << cap << "\n";
         }
     }
@@ -99,6 +114,7 @@ void run()
         printMenu();
         if (!(cin >> choice))
         {
+            if (cin.eof()) break;
             cin.clear();
             cin.ignore(1024, '\n');
             cout << "输入无效，请重新输入数字。\n";
@@ -116,38 +132,48 @@ void run()
         }
         else if (choice == 2)
         {
-            int from = 0, to = 0, rem = 0;
-            cout << "输入起点站下标：";
-            if (!readInt(from))
+            string fromName, toName;
+            int rem = 0;
+            cout << "输入起点站名：";
+            cin >> fromName;
+            int from = findStation(sys, fromName);
+            if (from == -1)
             {
-                cout << "输入无效。\n";
+                cout << "未找到该站点。\n";
                 continue;
             }
-            cout << "输入终点站下标：";
-            if (!readInt(to))
+            cout << "输入终点站名：";
+            cin >> toName;
+            int to = findStation(sys, toName);
+            if (to == -1)
             {
-                cout << "输入无效。\n";
+                cout << "未找到该站点。\n";
                 continue;
             }
             State s = sys.queryRemain(from, to, rem);
             if (s == OK)
-                cout << "区间 [" << from << " -> " << to << "] 最多可购 " << rem << " 张。\n";
+                cout << "区间 [" << fromName << " -> " << toName << "] 最多可购 " << rem << " 张。\n";
             else
                 cout << stateMsg(s) << "\n";
         }
         else if (choice == 3)
         {
-            int from = 0, to = 0, cnt = 0;
-            cout << "输入起点站下标：";
-            if (!readInt(from))
+            string fromName, toName;
+            int cnt = 0;
+            cout << "输入起点站名：";
+            cin >> fromName;
+            int from = findStation(sys, fromName);
+            if (from == -1)
             {
-                cout << "输入无效。\n";
+                cout << "未找到该站点。\n";
                 continue;
             }
-            cout << "输入终点站下标：";
-            if (!readInt(to))
+            cout << "输入终点站名：";
+            cin >> toName;
+            int to = findStation(sys, toName);
+            if (to == -1)
             {
-                cout << "输入无效。\n";
+                cout << "未找到该站点。\n";
                 continue;
             }
             cout << "输入购票张数：";
@@ -160,17 +186,22 @@ void run()
         }
         else if (choice == 4)
         {
-            int from = 0, to = 0, cnt = 0;
-            cout << "输入起点站下标：";
-            if (!readInt(from))
+            string fromName, toName;
+            int cnt = 0;
+            cout << "输入起点站名：";
+            cin >> fromName;
+            int from = findStation(sys, fromName);
+            if (from == -1)
             {
-                cout << "输入无效。\n";
+                cout << "未找到该站点。\n";
                 continue;
             }
-            cout << "输入终点站下标：";
-            if (!readInt(to))
+            cout << "输入终点站名：";
+            cin >> toName;
+            int to = findStation(sys, toName);
+            if (to == -1)
             {
-                cout << "输入无效。\n";
+                cout << "未找到该站点。\n";
                 continue;
             }
             cout << "输入退票张数：";
@@ -194,25 +225,29 @@ void run()
         }
         else if (choice == 6)
         {
-            int from = 0, to = 0;
+            string fromName, toName;
             RangeStats st = { 0, 0, 0 };
             double rate = 0.0;
-            cout << "输入区段起点下标：";
-            if (!readInt(from))
+            cout << "输入区段起点站名：";
+            cin >> fromName;
+            int from = findStation(sys, fromName);
+            if (from == -1)
             {
-                cout << "输入无效。\n";
+                cout << "未找到该站点。\n";
                 continue;
             }
-            cout << "输入区段终点下标：";
-            if (!readInt(to))
+            cout << "输入区段终点站名：";
+            cin >> toName;
+            int to = findStation(sys, toName);
+            if (to == -1)
             {
-                cout << "输入无效。\n";
+                cout << "未找到该站点。\n";
                 continue;
             }
             State s = sys.getSectionStats(from, to, st, rate);
             if (s == OK)
-                printf("区段 [%d -> %d] 最小余票:%d  最大余票:%d  总余票:%d  平均上座率:%.1f%%\n",
-                    from, to, st.minVal, st.maxVal, st.sumVal, rate * 100.0);
+                printf("区段 [%s -> %s] 最小余票:%d  最大余票:%d  总余票:%d  平均上座率:%.1f%%\n",
+                    fromName.c_str(), toName.c_str(), st.minVal, st.maxVal, st.sumVal, rate * 100.0);
             else
                 cout << stateMsg(s) << "\n";
         }
