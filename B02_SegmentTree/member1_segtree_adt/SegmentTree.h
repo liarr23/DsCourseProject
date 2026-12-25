@@ -12,6 +12,9 @@ class SegmentTree
         void pushUp(int treeIndex);//回溯建树
         void updatePoint(int treeIndex,int left,int right,int index,int newVal);//pointUpdate私有递归函数
         void addRange(int treeIndex,int left,int right,int targrtLeft,int targetRight,int addVal);//rangeAdd私有递归函数
+        std::vector<int>lazy;//懒标记,记录还需要给孩子们的增量
+        void apply(int treeIndex,int left,int right,int addVal);
+        void pushDown(int treeIndex,int left,int right);
         RangeStats queryRange(int treeIndex,int left,int right,int targetLeft,int targetRight);//区间搜索私有函数
     public:
         SegmentTree()=default;

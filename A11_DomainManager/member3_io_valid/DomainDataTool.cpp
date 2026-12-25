@@ -100,6 +100,5 @@ void DomainDataTool::compareSpeed(DomainTree& tree, DomainOperator& oper, Domain
 
     printf("树内查找时间: %.6f seconds\n", treesearchTime);
     printf("排序后折半查找时间: %.6f seconds\n", binarysearchTime);
-    delete[] sortedArr;
     releasePointer();
 }

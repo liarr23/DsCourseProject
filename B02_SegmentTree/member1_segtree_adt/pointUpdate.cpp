@@ -9,6 +9,7 @@ void SegmentTree::updatePoint(int treeIndex,int left,int right,int index,int new
         segTree[treeIndex].maxVal=newVal;
         return;
     }
+    pushDown(treeIndex,left,right);
     int mid=(left+right)/2;
     if(index<=mid)
     {

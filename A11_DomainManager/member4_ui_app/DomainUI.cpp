@@ -2,7 +2,6 @@
 #include <cstdio>
 #include <cstdlib>
 #include <ctime>
-#include <chrono>
 #include "DomainUI.h"
 using namespace std;
 
@@ -183,19 +182,11 @@ void run()
         }
         else if (choice == 9)
         {
-            DomainInfo arr[MAX_N], tmp;
-            int cnt = 0;
-            tree.getAll(arr, MAX_N, cnt);
-            auto t1 = chrono::high_resolution_clock::now();
-            for (int i = 0; i < cnt; i++) oper.findInTree(tree, arr[i].fullDomain, tmp);
-            auto t2 = chrono::high_resolution_clock::now();
-            DomainInfo* sorted = tool.quickSort(arr, cnt, 0);
-            auto t3 = chrono::high_resolution_clock::now();
-            for (int i = 0; i < cnt; i++) tool.binarySearch(sorted, cnt, arr[i].fullDomain, tmp);
-            auto t4 = chrono::high_resolution_clock::now();
-            double treeMs = chrono::duration<double, milli>(t2 - t1).count();
-            double binMs = chrono::duration<double, milli>(t4 - t3).count();
-            printf("测速样本 %d 条：树内查找 %.4f ms，快排后折半查找 %.4f ms\n", cnt, treeMs, binMs);
+            char dom[257];
+            cout << "输入要测速的域名：";
+            cin >> dom;
+            toLower(dom);
+            tool.compareSpeed(tree, oper, tool, dom);
         }
         else if (choice == 10)
         {

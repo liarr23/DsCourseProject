@@ -7,6 +7,7 @@ RangeStats SegmentTree::queryRange(int treeIndex,int left,int right,int targetLe
     {
         return segTree[treeIndex];
     }
+    pushDown(treeIndex,left,right);
     int mid=(left+right)/2;
     if(targetRight<=mid)
     {
