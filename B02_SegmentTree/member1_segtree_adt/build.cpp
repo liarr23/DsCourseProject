@@ -21,10 +21,12 @@ State SegmentTree::build(const std::vector<int>&initDatas)
     {
         num=0;
         segTree.clear();
+        lazy.clear();
         return ERR_INVALID;
     }
     num=initDatas.size();
     segTree.assign(4*num,{0,0,0});//给所有节点初始化为0
+    lazy.assign(4*num,0);
     int rootIndex=1;
     int left=0;
     int right=num-1;
