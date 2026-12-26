@@ -1,22 +1,28 @@
 #include <iostream>
+#include <graphics.h>
+#include <conio.h>
 #include <cstdio>
 #include <cstdlib>
 #include <ctime>
-#include <string>
-#include <vector>
 #include "TicketUI.h"
+#pragma comment(lib, "EasyXw.lib")
 using namespace std;
 
-const char* stateMsg(State s)
+static void toWide(const char* s, wchar_t* out, int cap)
 {
-    if (s == OK) return "操作成功";
-    if (s == ERR_RANGE) return "站点区间越界";
-    if (s == ERR_NO_TICKET) return "余票不足";
-    if (s == ERR_INVALID) return "参数非法";
-    return "文件读写失败";
+    MultiByteToWideChar(CP_UTF8, 0, s, -1, out, cap);
 }
 
-static int findStation(TicketSystem& sys, const string& name)
+static bool askLine(const wchar_t* prompt, const wchar_t* title, char* buf, int cap)
+{
+    wchar_t wbuf[128] = L"";
+    if (!InputBox(wbuf, 120, prompt, title, L"", 0, 0, false))
+        return false;
+    WideCharToMultiByte(CP_UTF8, 0, wbuf, -1, buf, cap, NULL, NULL);
+    return true;
+}
+
+static int findStation(TicketSystem& sys, const char* name)
 {
     vector<OrderRecord> orders;
     SegmentTree seg;
@@ -31,30 +37,157 @@ static int findStation(TicketSystem& sys, const string& name)
     return -1;
 }
 
-static bool readInt(int& x)
+static const wchar_t* stateText(State s)
 {
-    if (!(cin >> x))
+    if (s == OK) return L"操作成功";
+    if (s == ERR_RANGE) return L"站点区间越界";
+    if (s == ERR_NO_TICKET) return L"余票不足";
+    if (s == ERR_INVALID) return L"参数非法";
+    return L"文件读写失败";
+}
+
+static void drawBar(int y, const wchar_t* name, double val, double maxVal, const wchar_t* txt, COLORREF col)
+{
+    settextstyle(20, 0, _T("微软雅黑"));
+    settextcolor(RGB(35, 38, 45));
+    outtextxy(310, y + 4, name);
+
+    setfillcolor(RGB(225, 232, 242));
+    solidroundrect(470, y + 4, 920, y + 34, 6, 6);
+
+    int w = 8;
+    if (maxVal > 0 && val > 0)
     {
-        cin.clear();
-        cin.ignore(1024, '\n');
-        return false;
+        w = (int)(val / maxVal * 450);
+        if (w < 8) w = 8;
     }
-    return true;
+    setfillcolor(col);
+    solidroundrect(470, y + 4, 470 + w, y + 34, 6, 6);
+    outtextxy(935, y + 4, txt);
 }
 
-void printMenu()
+void TicketUI::initDefaultData()
 {
-    cout << "\n========== 高铁区间余票调度系统 ==========\n";
-    cout << " 1. 查看线路余票与订单    2. 查询区间余票\n";
-    cout << " 3. 购买车票              4. 办理退票\n";
-    cout << " 5. 车厢调座              6. 区段统计与上座率\n";
-    cout << " 7. 线段树 vs 暴力压测    8. 从 line.txt 重新加载\n";
-    cout << " 9. 导出统计报告          0. 退出系统\n";
-    cout << "==========================================\n";
-    cout << "请输入选项：";
+    if (loaded) return;
+    srand((unsigned)time(NULL));
+    if (tool.loadFromFile("line.txt", sys) != OK)
+    {
+        vector<string> defStations = { "北京", "秦皇岛", "沈阳", "长春", "哈尔滨" };
+        sys.initLine(defStations, 1000);
+        tool.addSystem(sys);
+    }
+    loaded = true;
 }
 
-void showLineStatus(TicketSystem& sys)
+void TicketUI::drawStartUI()
+{
+    initgraph(1200, 720);
+    setbkcolor(RGB(240, 248, 255));
+    cleardevice();
+    setlinecolor(RGB(60, 90, 150));
+    setfillcolor(WHITE);
+    settextcolor(RGB(30, 50, 100));
+    setbkmode(TRANSPARENT);
+
+    settextstyle(56, 0, _T("微软雅黑"));
+    outtextxy(270, 150, _T("欢迎来到高铁区间余票调度系统"));
+
+    settextstyle(34, 0, _T("微软雅黑"));
+    for (int i = 0; i < 2; i++)
+        fillroundrect(420, 320 + i * 120, 780, 400 + i * 120, 20, 20);
+
+    outtextxy(515, 342, _T("进入调度系统"));
+    outtextxy(565, 462, _T("退出"));
+}
+
+int TicketUI::startChoose(int& judgeflag)
+{
+    ExMessage msg = { 0 };
+    while (true)
+    {
+        if (peekmessage(&msg, EX_MOUSE))
+        {
+            if (msg.message == WM_LBUTTONDOWN)
+            {
+                if (msg.x > 420 && msg.x < 780)
+                {
+                    if (msg.y > 320 && msg.y < 400)
+                    {
+                        cleardevice();
+                        judgeflag = 2;
+                        return 1;
+                    }
+                    else if (msg.y > 440 && msg.y < 520)
+                    {
+                        return 0;
+                    }
+                }
+            }
+        }
+    }
+}
+
+void TicketUI::mainBody(const wchar_t* tip)
+{
+    vector<OrderRecord> orders;
+    SegmentTree seg;
+    vector<string> stations;
+    int cap = 0;
+    sys.getAll(orders, seg, stations, cap);
+
+    RangeStats allStats = { 0, 0, 0 };
+    double allRate = 0.0;
+    if (stations.size() >= 2)
+        sys.getSectionStats(0, (int)stations.size() - 1, allStats, allRate);
+
+    setbkcolor(RGB(245, 248, 252));
+    cleardevice();
+    setbkmode(TRANSPARENT);
+
+    setfillcolor(RGB(42, 64, 118));
+    solidrectangle(0, 0, 1200, 80);
+    setlinecolor(RGB(195, 205, 222));
+    setlinestyle(PS_SOLID, 2);
+    line(250, 80, 250, 720);
+
+    settextstyle(30, 0, _T("微软雅黑"));
+    settextcolor(WHITE);
+    outtextxy(25, 24, _T("高铁区间余票调度系统"));
+
+    wchar_t top[120];
+    swprintf_s(top, 120, L"站点：%d   满员：%d   平均上座率：%.1f%%", (int)stations.size(), cap, allRate * 100.0);
+    settextstyle(20, 0, _T("微软雅黑"));
+    outtextxy(540, 30, top);
+
+    setfillcolor(RGB(75, 105, 175));
+    setlinecolor(WHITE);
+    fillroundrect(1080, 18, 1180, 62, 10, 10);
+    settextstyle(24, 0, _T("微软雅黑"));
+    outtextxy(1106, 28, _T("返回"));
+
+    const wchar_t* names[9] = {
+        L"线路热力图", L"查询余票", L"购买车票", L"办理退票",
+        L"车厢调座", L"区段统计", L"性能压测", L"加载线路", L"导出报告"
+    };
+    setfillcolor(WHITE);
+    setlinecolor(RGB(120, 150, 210));
+    settextstyle(22, 0, _T("微软雅黑"));
+    for (int i = 0; i < 9; i++)
+    {
+        fillroundrect(25, 100 + i * 62, 225, 148 + i * 62, 10, 10);
+        settextcolor(RGB(40, 65, 135));
+        outtextxy(25 + (200 - textwidth(names[i])) / 2, 112 + i * 62, names[i]);
+    }
+
+    if (tip != NULL && tip[0] != L'\0')
+    {
+        settextstyle(20, 0, _T("微软雅黑"));
+        settextcolor(RGB(205, 90, 35));
+        outtextxy(290, 668, tip);
+    }
+}
+
+void TicketUI::drawHeatmap()
 {
     vector<OrderRecord> orders;
     SegmentTree seg;
@@ -64,221 +197,320 @@ void showLineStatus(TicketSystem& sys)
     sys.getAll(orders, seg, stations, cap);
     sys.getAllSegmentSeats(seats);
 
-    cout << "\n--- 高铁线路余票（满员：" << cap << "）---\n";
-    if (stations.size() < 2)
+    settextstyle(18, 0, _T("微软雅黑"));
+    settextcolor(RGB(100, 110, 125));
+    outtextxy(290, 106, _T("铁轨余票热力：绿色(>50% 充足)   黄色(20%~50% 紧张)   红色(<20% 紧缺)"));
+
+    int n = (int)stations.size();
+    if (n >= 2 && (int)seats.size() >= n - 1)
     {
-        cout << "当前没有线路数据。\n";
-    }
-    else
-    {
-        for (int i = 0; i + 1 < (int)stations.size() && i < (int)seats.size(); i++)
+        int x0 = 330, span = 780 / (n - 1), cy = 240;
+        for (int i = 0; i < n - 1; i++)
         {
-            cout << " " << stations[i] << " -> " << stations[i + 1]
-                 << "  余票：" << seats[i] << "/" << cap << "\n";
+            int x1 = x0 + i * span, x2 = x0 + (i + 1) * span;
+            double r = cap > 0 ? (double)seats[i] / cap : 0.0;
+            COLORREF col = RGB(220, 68, 55);
+            if (r > 0.5) col = RGB(52, 168, 83);
+            else if (r >= 0.2) col = RGB(240, 165, 35);
+
+            setfillcolor(col);
+            solidrectangle(x1, cy - 7, x2, cy + 7);
+
+            wchar_t num[32];
+            swprintf_s(num, 32, L"余 %d", seats[i]);
+            settextstyle(19, 0, _T("微软雅黑"));
+            settextcolor(col);
+            outtextxy((x1 + x2 - textwidth(num)) / 2, cy - 36, num);
+        }
+
+        for (int i = 0; i < n; i++)
+        {
+            int x = x0 + i * span;
+            setfillcolor(RGB(42, 64, 118));
+            solidcircle(x, cy, 11);
+            setfillcolor(WHITE);
+            solidcircle(x, cy, 5);
+
+            wchar_t wn[48];
+            toWide(stations[i].c_str(), wn, 48);
+            settextstyle(18, 0, _T("微软雅黑"));
+            settextcolor(RGB(35, 38, 45));
+            outtextxy(x - textwidth(wn) / 2, cy + 22, wn);
         }
     }
 
-    cout << "\n最近订单（共 " << orders.size() << " 条）：\n";
-    int start = (int)orders.size() > 6 ? (int)orders.size() - 6 : 0;
+    settextstyle(20, 0, _T("微软雅黑"));
+    settextcolor(RGB(42, 64, 118));
+    outtextxy(290, 340, _T("最近订单记录："));
+    settextcolor(RGB(50, 55, 65));
+
+    int start = 0;
+    if ((int)orders.size() > 7)
+        start = (int)orders.size() - 7;
     for (int i = start; i < (int)orders.size(); i++)
     {
-        cout << " #" << orders[i].orderId + 1 << " [" << (orders[i].type == 1 ? "购票" : "退票") << "] ";
-        if (orders[i].fromStation >= 0 && orders[i].fromStation < (int)stations.size() &&
-            orders[i].toStation >= 0 && orders[i].toStation < (int)stations.size())
-            cout << stations[orders[i].fromStation] << " -> " << stations[orders[i].toStation];
-        else
-            cout << orders[i].fromStation << " -> " << orders[i].toStation;
-        cout << "  " << orders[i].count << " 张\n";
+        if (orders[i].fromStation < 0 || orders[i].fromStation >= n ||
+            orders[i].toStation < 0 || orders[i].toStation >= n)
+            continue;
+        wchar_t f[32], t[32], lineBuf[160];
+        toWide(stations[orders[i].fromStation].c_str(), f, 32);
+        toWide(stations[orders[i].toStation].c_str(), t, 32);
+        swprintf_s(lineBuf, 160, L"#%d  [%s]  %s -> %s   %d 张",
+            orders[i].orderId + 1, orders[i].type == 1 ? L"购票" : L"退票", f, t, orders[i].count);
+        outtextxy(290, 380 + (i - start) * 34, lineBuf);
     }
 }
 
-void run()
+void TicketUI::drawSectionStats()
 {
-    system("chcp 65001 > nul");
-    srand((unsigned)time(NULL));
+    wchar_t wf[32], wt[32], info[180], rtxt[40];
+    toWide(statLName.c_str(), wf, 32);
+    toWide(statRName.c_str(), wt, 32);
+    swprintf_s(info, 180, L"区段 [%s -> %s]   最小余票：%d   最大余票：%d   余票总和：%d",
+        wf, wt, secStats.minVal, secStats.maxVal, secStats.sumVal);
+    settextstyle(22, 0, _T("微软雅黑"));
+    settextcolor(RGB(35, 38, 45));
+    outtextxy(310, 150, info);
 
-    TicketSystem sys;
-    TicketBenchTool tool;
-    BenchResult bench = { 0, 0, 0.0, 0.0 };
+    swprintf_s(rtxt, 40, L"%.1f%%", secRate * 100.0);
+    drawBar(230, L"区段平均上座率", secRate * 100.0, 100.0, rtxt, RGB(66, 133, 244));
+}
 
-    if (tool.loadFromFile("line.txt", sys) != OK)
-    {
-        vector<string> defStations = { "北京", "秦皇岛", "沈阳", "长春", "哈尔滨" };
-        sys.initLine(defStations, 1000);
-        tool.addSystem(sys);
-    }
+void TicketUI::drawBenchChart()
+{
+    wchar_t head[140], t1[40], t2[40];
+    double ratio = bench.segTreeMs > 0.0001 ? bench.bruteForceMs / bench.segTreeMs : 1.0;
+    swprintf_s(head, 140, L"压测规模：%d 站 / %d 次操作   线段树加速比：%.2f 倍",
+        bench.stationCount, bench.opCount, ratio);
+    settextstyle(22, 0, _T("微软雅黑"));
+    settextcolor(RGB(35, 38, 45));
+    outtextxy(310, 140, head);
 
-    int choice = -1;
+    double maxMs = bench.segTreeMs > bench.bruteForceMs ? bench.segTreeMs : bench.bruteForceMs;
+    swprintf_s(t1, 40, L"%.2f ms", bench.segTreeMs);
+    swprintf_s(t2, 40, L"%.2f ms", bench.bruteForceMs);
+    drawBar(220, L"线段树耗时", bench.segTreeMs, maxMs, t1, RGB(52, 168, 83));
+    drawBar(300, L"暴力数组耗时", bench.bruteForceMs, maxMs, t2, RGB(231, 76, 60));
+}
+
+void TicketUI::chooseAndDeal(int& judgeflag)
+{
+    ExMessage msg = { 0 };
+    initDefaultData();
+    initgraph(1200, 720);
+    mainBody(L"已加载默认线路，点击左侧按钮操作");
+    drawHeatmap();
+
     while (true)
     {
-        printMenu();
-        if (!(cin >> choice))
+        if (peekmessage(&msg, EX_MOUSE))
         {
-            if (cin.eof()) break;
-            cin.clear();
-            cin.ignore(1024, '\n');
-            cout << "输入无效，请重新输入数字。\n";
-            continue;
-        }
+            if (msg.message == WM_LBUTTONDOWN)
+            {
+                char fromName[64] = "", toName[64] = "", in[128] = "";
+                wchar_t tip[200] = L"", wf[32] = L"", wt[32] = L"";
+                int a = 0, b = 0, c = 0;
 
-        if (choice == 0)
-        {
-            cout << "已退出系统。\n";
-            break;
+                if (msg.x > 25 && msg.x < 225)
+                {
+                    // 1. 线路热力图
+                    if (msg.y > 100 && msg.y < 148)
+                    {
+                        mainBody(L"显示高铁线路余票热力图");
+                        drawHeatmap();
+                    }
+                    // 2. 查询余票
+                    else if (msg.y > 162 && msg.y < 210)
+                    {
+                        if (askLine(L"输入起点站名（如 北京）：", L"查询余票 1/2", fromName, sizeof(fromName)))
+                        {
+                            a = findStation(sys, fromName);
+                            if (a == -1)
+                            {
+                                mainBody(L"未找到该站点");
+                                drawHeatmap();
+                            }
+                            else if (askLine(L"输入终点站名（如 长春）：", L"查询余票 2/2", toName, sizeof(toName)))
+                            {
+                                b = findStation(sys, toName);
+                                if (b == -1)
+                                {
+                                    mainBody(L"未找到该站点");
+                                }
+                                else
+                                {
+                                    int rem = 0;
+                                    State s = sys.queryRemain(a, b, rem);
+                                    if (s == OK)
+                                    {
+                                        toWide(fromName, wf, 32);
+                                        toWide(toName, wt, 32);
+                                        swprintf_s(tip, 200, L"区间 [%s -> %s] 最多可购 %d 张", wf, wt, rem);
+                                        mainBody(tip);
+                                    }
+                                    else
+                                        mainBody(stateText(s));
+                                }
+                                drawHeatmap();
+                            }
+                        }
+                    }
+                    // 3. 购买车票
+                    else if (msg.y > 224 && msg.y < 272)
+                    {
+                        if (askLine(L"输入起点站名（如 北京）：", L"购买车票 1/3", fromName, sizeof(fromName)))
+                        {
+                            a = findStation(sys, fromName);
+                            if (a == -1)
+                            {
+                                mainBody(L"未找到该站点");
+                                drawHeatmap();
+                            }
+                            else if (askLine(L"输入终点站名（如 沈阳）：", L"购买车票 2/3", toName, sizeof(toName)))
+                            {
+                                b = findStation(sys, toName);
+                                if (b == -1)
+                                {
+                                    mainBody(L"未找到该站点");
+                                }
+                                else if (askLine(L"输入购票张数（如 200）：", L"购买车票 3/3", in, sizeof(in)))
+                                {
+                                    State s = (sscanf(in, "%d", &c) == 1) ? sys.buyTicket(a, b, c) : ERR_INVALID;
+                                    mainBody(stateText(s));
+                                }
+                                drawHeatmap();
+                            }
+                        }
+                    }
+                    // 4. 办理退票
+                    else if (msg.y > 286 && msg.y < 334)
+                    {
+                        if (askLine(L"输入起点站名（如 北京）：", L"办理退票 1/3", fromName, sizeof(fromName)))
+                        {
+                            a = findStation(sys, fromName);
+                            if (a == -1)
+                            {
+                                mainBody(L"未找到该站点");
+                                drawHeatmap();
+                            }
+                            else if (askLine(L"输入终点站名（如 沈阳）：", L"办理退票 2/3", toName, sizeof(toName)))
+                            {
+                                b = findStation(sys, toName);
+                                if (b == -1)
+                                {
+                                    mainBody(L"未找到该站点");
+                                }
+                                else if (askLine(L"输入退票张数（如 100）：", L"办理退票 3/3", in, sizeof(in)))
+                                {
+                                    State s = (sscanf(in, "%d", &c) == 1) ? sys.refundTicket(a, b, c) : ERR_INVALID;
+                                    mainBody(stateText(s));
+                                }
+                                drawHeatmap();
+                            }
+                        }
+                    }
+                    // 5. 车厢调座
+                    else if (msg.y > 348 && msg.y < 396)
+                    {
+                        if (askLine(L"输入全线增减座位数（如 200 或 -100）：", L"车厢调座", in, sizeof(in)))
+                        {
+                            State s = (sscanf(in, "%d", &a) == 1) ? sys.adjustCapacity(a) : ERR_INVALID;
+                            mainBody(stateText(s));
+                            drawHeatmap();
+                        }
+                    }
+                    // 6. 区段统计
+                    else if (msg.y > 410 && msg.y < 458)
+                    {
+                        if (askLine(L"输入区段起点站名（如 北京）：", L"区段统计 1/2", fromName, sizeof(fromName)))
+                        {
+                            a = findStation(sys, fromName);
+                            if (a == -1)
+                            {
+                                mainBody(L"未找到该站点");
+                                drawHeatmap();
+                            }
+                            else if (askLine(L"输入区段终点站名（如 哈尔滨）：", L"区段统计 2/2", toName, sizeof(toName)))
+                            {
+                                b = findStation(sys, toName);
+                                if (b == -1)
+                                {
+                                    mainBody(L"未找到该站点");
+                                    drawHeatmap();
+                                }
+                                else
+                                {
+                                    State s = sys.getSectionStats(a, b, secStats, secRate);
+                                    mainBody(stateText(s));
+                                    if (s == OK)
+                                    {
+                                        statLName = fromName;
+                                        statRName = toName;
+                                        drawSectionStats();
+                                    }
+                                    else
+                                        drawHeatmap();
+                                }
+                            }
+                        }
+                    }
+                    // 7. 性能压测
+                    else if (msg.y > 472 && msg.y < 520)
+                    {
+                        State s = tool.runBenchmark(2000, 1000, 20000, bench);
+                        if (s == OK)
+                            swprintf_s(tip, 200, L"压测完成：线段树 %.2f ms，暴力 %.2f ms", bench.segTreeMs, bench.bruteForceMs);
+                        else
+                            swprintf_s(tip, 200, L"%s", stateText(s));
+                        mainBody(tip);
+                        if (s == OK) drawBenchChart();
+                        else drawHeatmap();
+                    }
+                    // 8. 加载线路
+                    else if (msg.y > 534 && msg.y < 582)
+                    {
+                        State s = tool.loadFromFile("line.txt", sys);
+                        mainBody(s == OK ? L"已从 line.txt 加载线路与订单" : stateText(s));
+                        drawHeatmap();
+                    }
+                    // 9. 导出报告
+                    else if (msg.y > 596 && msg.y < 644)
+                    {
+                        State s = tool.saveStatsReport("report.txt", sys, bench);
+                        tool.addSystem(sys);
+                        mainBody(s == OK ? L"已导出统计报告到 report.txt" : stateText(s));
+                        drawHeatmap();
+                    }
+                }
+                else if (msg.x > 1080 && msg.x < 1180 && msg.y > 18 && msg.y < 62)
+                {
+                    judgeflag = 1;
+                    break;
+                }
+            }
         }
-        else if (choice == 1)
+    }
+}
+
+void TicketUI::run()
+{
+    int judgeflag = 1;
+    while (true)
+    {
+        if (judgeflag == 1)
         {
-            showLineStatus(sys);
-        }
-        else if (choice == 2)
-        {
-            string fromName, toName;
-            int rem = 0;
-            cout << "输入起点站名：";
-            cin >> fromName;
-            int from = findStation(sys, fromName);
-            if (from == -1)
+            judgeflag = 0;
+            drawStartUI();
+            if (startChoose(judgeflag) == 0)
             {
-                cout << "未找到该站点。\n";
-                continue;
-            }
-            cout << "输入终点站名：";
-            cin >> toName;
-            int to = findStation(sys, toName);
-            if (to == -1)
-            {
-                cout << "未找到该站点。\n";
-                continue;
-            }
-            State s = sys.queryRemain(from, to, rem);
-            if (s == OK)
-                cout << "区间 [" << fromName << " -> " << toName << "] 最多可购 " << rem << " 张。\n";
-            else
-                cout << stateMsg(s) << "\n";
-        }
-        else if (choice == 3)
-        {
-            string fromName, toName;
-            int cnt = 0;
-            cout << "输入起点站名：";
-            cin >> fromName;
-            int from = findStation(sys, fromName);
-            if (from == -1)
-            {
-                cout << "未找到该站点。\n";
-                continue;
-            }
-            cout << "输入终点站名：";
-            cin >> toName;
-            int to = findStation(sys, toName);
-            if (to == -1)
-            {
-                cout << "未找到该站点。\n";
-                continue;
-            }
-            cout << "输入购票张数：";
-            if (!readInt(cnt))
-            {
-                cout << "输入无效。\n";
-                continue;
-            }
-            cout << stateMsg(sys.buyTicket(from, to, cnt)) << "\n";
-        }
-        else if (choice == 4)
-        {
-            string fromName, toName;
-            int cnt = 0;
-            cout << "输入起点站名：";
-            cin >> fromName;
-            int from = findStation(sys, fromName);
-            if (from == -1)
-            {
-                cout << "未找到该站点。\n";
-                continue;
-            }
-            cout << "输入终点站名：";
-            cin >> toName;
-            int to = findStation(sys, toName);
-            if (to == -1)
-            {
-                cout << "未找到该站点。\n";
-                continue;
-            }
-            cout << "输入退票张数：";
-            if (!readInt(cnt))
-            {
-                cout << "输入无效。\n";
-                continue;
-            }
-            cout << stateMsg(sys.refundTicket(from, to, cnt)) << "\n";
-        }
-        else if (choice == 5)
-        {
-            int delta = 0;
-            cout << "输入全线增减座位数（正数加挂，负数缩编）：";
-            if (!readInt(delta))
-            {
-                cout << "输入无效。\n";
-                continue;
-            }
-            cout << stateMsg(sys.adjustCapacity(delta)) << "\n";
-        }
-        else if (choice == 6)
-        {
-            string fromName, toName;
-            RangeStats st = { 0, 0, 0 };
-            double rate = 0.0;
-            cout << "输入区段起点站名：";
-            cin >> fromName;
-            int from = findStation(sys, fromName);
-            if (from == -1)
-            {
-                cout << "未找到该站点。\n";
-                continue;
-            }
-            cout << "输入区段终点站名：";
-            cin >> toName;
-            int to = findStation(sys, toName);
-            if (to == -1)
-            {
-                cout << "未找到该站点。\n";
-                continue;
-            }
-            State s = sys.getSectionStats(from, to, st, rate);
-            if (s == OK)
-                printf("区段 [%s -> %s] 最小余票:%d  最大余票:%d  总余票:%d  平均上座率:%.1f%%\n",
-                    fromName.c_str(), toName.c_str(), st.minVal, st.maxVal, st.sumVal, rate * 100.0);
-            else
-                cout << stateMsg(s) << "\n";
-        }
-        else if (choice == 7)
-        {
-            cout << "正在执行 2000 站 / 20000 次操作压测...\n";
-            State s = tool.runBenchmark(2000, 1000, 20000, bench);
-            if (s == OK)
-            {
-                double ratio = bench.segTreeMs > 0.0001 ? bench.bruteForceMs / bench.segTreeMs : 1.0;
-                printf("线段树耗时：%.2f ms\n暴力数组耗时：%.2f ms\n加速比：%.2f 倍\n",
-                    bench.segTreeMs, bench.bruteForceMs, ratio);
-            }
-            else
-            {
-                cout << stateMsg(s) << "\n";
+                closegraph();
+                return;
             }
         }
-        else if (choice == 8)
+        else if (judgeflag == 2)
         {
-            cout << stateMsg(tool.loadFromFile("line.txt", sys)) << "\n";
-        }
-        else if (choice == 9)
-        {
-            State s = tool.saveStatsReport("report.txt", sys, bench);
-            tool.addSystem(sys);
-            cout << (s == OK ? "已导出到 report.txt" : stateMsg(s)) << "\n";
-        }
-        else
-        {
-            cout << "请输入 0~9 之间的选项。\n";
+            judgeflag = 0;
+            chooseAndDeal(judgeflag);
         }
     }
 }
