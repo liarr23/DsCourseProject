@@ -8,6 +8,8 @@ CourseProject/
 ├── docs/                       # 接口及开发文档
 ├── A11_DomainManager/          # A11：互联网域名信息管理系统
 │   ├── common/                 # 公共数据类型、自定义字符串及域名拆分
+│   ├── data/
+│   │   └── domains.txt         # 域名数据文件
 │   ├── member1_tree/           # DomainTree：域名树的构建、插入与遍历
 │   │   └── test_m1.cpp         # 域名树交互自测（本地文件）
 │   ├── member2_query/          # DomainOperator：查询、修改、删除与统计
@@ -17,10 +19,12 @@ CourseProject/
 │   └── member4_ui_app/         # DomainUI：EasyX 界面与程序入口
 │       ├── DomainUI.h
 │       ├── DomainUI.cpp
-│       ├── main.cpp
-│       └── domains.txt         # 域名数据文件
+│       └── main.cpp
 └── B02_SegmentTree/            # B02：线段树及其应用
     ├── common/                 # 公共状态码、区间统计、订单及压测数据类型
+    ├── data/
+    │   ├── line.txt            # 线路及初始订单数据文件
+    │   └── report.txt          # 统计报告
     ├── member1_segtree_adt/    # SegmentTree：带懒标记的线段树 ADT
     │   ├── SegmentTree.h
     │   ├── build.cpp
@@ -37,9 +41,7 @@ CourseProject/
     └── member4_ui_app/         # TicketUI：EasyX 界面与程序入口
         ├── TicketUI.h
         ├── TicketUI.cpp
-        ├── main.cpp
-        ├── line.txt            # 线路及初始订单数据文件
-        └── report.txt          # 统计报告
+        └── main.cpp
 ```
 
 ## 2. 编译环境
@@ -82,7 +84,7 @@ Push-Location A11_DomainManager/member4_ui_app
 Pop-Location
 ```
 
-从 `member4_ui_app` 运行，以便程序访问相对路径下的 `domains.txt`。
+从 `A11_DomainManager/member4_ui_app` 运行。启动加载、手动加载和保存都使用 `../data/domains.txt`。
 
 ### 3.2 成员 1 自测：域名树
 
@@ -162,7 +164,7 @@ Push-Location B02_SegmentTree/member4_ui_app
 Pop-Location
 ```
 
-从 `member4_ui_app` 运行，以便程序加载 `line.txt` 并将报告写入 `report.txt`。
+从 `B02_SegmentTree/member4_ui_app` 运行。启动和手动加载都读取 `../data/line.txt`，导出报告时追加写入 `../data/report.txt`。
 
 ### 4.2 成员 1 自测：线段树 ADT
 

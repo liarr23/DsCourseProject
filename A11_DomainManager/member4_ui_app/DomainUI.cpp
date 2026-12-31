@@ -280,12 +280,12 @@ void DomainUI::chooseAndDeal(int& judgeflag)
     if (!loaded)
     {
         srand((unsigned)time(NULL));
-        tool.loadFile("domains.txt", tree); // 首次进入调成员3加载初始文件
+        tool.loadFile("../data/domains.txt", tree); // 首次进入调成员3加载初始文件
         loaded = true;
     }
 
     initgraph(1200, 720);
-    wchar_t tip[256] = L"已加载 domains.txt，点击左侧按钮操作（滚轮可滚动列表）";
+    wchar_t tip[256] = L"域名文件 ../data/domains.txt，点击左侧按钮操作（滚轮可滚动列表）";
     curView = 0;
     scroll = 0;
     drawCurrentView(tip);
@@ -468,17 +468,17 @@ void DomainUI::chooseAndDeal(int& judgeflag)
                     // 11. 文件加载
                     else if (msg.y > 592 && msg.y < 632)
                     {
-                        Status s = tool.loadFile("domains.txt", tree); // 调成员3从文件加载
+                        Status s = tool.loadFile("../data/domains.txt", tree); // 调成员3从文件加载
                         curView = 0;
                         scroll = 0;
-                        swprintf_s(tip, 256, s == OK ? L"已从 domains.txt 加载" : errText(s));
+                        swprintf_s(tip, 256, s == OK ? L"已从 ../data/domains.txt 加载" : errText(s));
                         drawCurrentView(tip);
                     }
                     // 12. 保存文件
                     else if (msg.y > 642 && msg.y < 682)
                     {
-                        Status s = tool.saveFile("domains.txt", tree); // 调成员3保存到文件
-                        swprintf_s(tip, 256, s == OK ? L"已保存到 domains.txt" : errText(s));
+                        Status s = tool.saveFile("../data/domains.txt", tree); // 调成员3保存到文件
+                        swprintf_s(tip, 256, s == OK ? L"已保存到 ../data/domains.txt" : errText(s));
                         drawCurrentView(tip);
                     }
                 }

@@ -71,12 +71,12 @@ static void drawBar(int y, const wchar_t* name, double val, double maxVal, const
     outtextxy(935, y + 4, txt);
 }
 
-// 启动加载line.txt，失败则建默认5站线路
+// 启动加载 ../data/line.txt，失败则建默认5站线路
 void TicketUI::initDefaultData()
 {
     if (loaded) return;
     srand((unsigned)time(NULL));
-    if (tool.loadFromFile("line.txt", sys) != OK) // 调成员3从文件加载线路与订单
+    if (tool.loadFromFile("../data/line.txt", sys) != OK) // 调成员3从文件加载线路与订单
     {
         vector<string> defStations = { "北京", "秦皇岛", "沈阳", "长春", "哈尔滨" };
         sys.initLine(defStations, 1000); // 调成员2初始化线路（底层成员1建线段树）
@@ -482,16 +482,16 @@ void TicketUI::chooseAndDeal(int& judgeflag)
                     // 8. 加载线路
                     else if (msg.y > 534 && msg.y < 582)
                     {
-                        State s = tool.loadFromFile("line.txt", sys); // 调成员3重载线路文件
-                        mainBody(s == OK ? L"已从 line.txt 加载线路与订单" : stateText(s));
+                        State s = tool.loadFromFile("../data/line.txt", sys); // 调成员3重载线路文件
+                        mainBody(s == OK ? L"已从 ../data/line.txt 加载线路与订单" : stateText(s));
                         drawHeatmap();
                     }
                     // 9. 导出报告
                     else if (msg.y > 596 && msg.y < 644)
                     {
-                        State s = tool.saveStatsReport("report.txt", sys, bench); // 调成员3导出统计报告
+                        State s = tool.saveStatsReport("../data/report.txt", sys, bench); // 调成员3导出统计报告
                         tool.addSystem(sys); // 导出后同步sys状态给成员3
-                        mainBody(s == OK ? L"已导出统计报告到 report.txt" : stateText(s));
+                        mainBody(s == OK ? L"已导出统计报告到 ../data/report.txt" : stateText(s));
                         drawHeatmap();
                     }
                 }
